@@ -13,17 +13,17 @@ key, which the MotoEye firmware uses for its system apps.
 """
 
 import argparse
-import hashlib
 import logging
 import os
 import shutil
-import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
 import ok_logging_setup
 import ok_subprocess_runner
+
+import aosp_keys
 
 BUILD_TOOLS = "36.1.0"
 PLATFORM = "android-36"
@@ -33,12 +33,6 @@ TOOLS_DIR = Path(__file__).resolve().parent
 REPO_DIR = TOOLS_DIR.parent
 DEV_KEYSTORE = TOOLS_DIR / "dev-keystore.jks"
 
-AOSP_KEY_URL = (
-    "https://android.googlesource.com/platform/build/+/refs/tags/android-9.0.0_r61"
-    "/target/product/security/platform.{ext}?format=TEXT"
-)
-# SHA-256 of the AOSP platform cert, matching MotoEye system apps (e.g. Settings.apk)
-PLATFORM_CERT_SHA256 = "c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8"
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 
@@ -109,35 +103,13 @@ def main():
 
     apk = out / f"{app_dir.name}.apk"
     if args.platform_key:
-        pk8, pem = _platform_key()
+        pk8, pem = aosp_keys.fetch("platform")
         sign_args = ["--key", pk8, "--cert", pem]
     else:
         sign_args = ["--ks", DEV_KEYSTORE, "--ks-pass", "pass:android", "--key-pass", "pass:android"]
     run(tools / "apksigner", "sign", *sign_args, "--out", apk, aligned)
     run(tools / "apksigner", "verify", "--print-certs", apk)
     logging.info("✅ Built %s (%s)", apk, ", ".join(f"{k}={v[:40]}" for k, v in consts.items()))
-
-
-def _platform_key() -> tuple[Path, Path]:
-    """Fetches (once) and checks the public AOSP platform test key."""
-    key_dir = REPO_DIR / "dev.tmp" / "aosp-platform-key"
-    pk8, pem = key_dir / "platform.pk8", key_dir / "platform.x509.pem"
-    if not (pk8.exists() and pem.exists()):
-        import base64
-
-        key_dir.mkdir(parents=True, exist_ok=True)
-        for ext, path in (("pk8", pk8), ("x509.pem", pem)):
-            url = AOSP_KEY_URL.format(ext=ext)
-            logging.info("⬇️ %s", url)
-            with urllib.request.urlopen(url) as resp:
-                path.write_bytes(base64.b64decode(resp.read()))
-
-    import ssl
-
-    der = ssl.PEM_cert_to_DER_cert(pem.read_text())
-    if hashlib.sha256(der).hexdigest() != PLATFORM_CERT_SHA256:
-        ok_logging_setup.exit(f"Unexpected platform cert in {pem}")
-    return pk8, pem
 
 
 def _java_str(s: str) -> str:

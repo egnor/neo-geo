@@ -16,4 +16,17 @@ page served by the pack controller, so this APK should rarely change.
 - WebView remote debugging is on, for `chrome://inspect` once adb works.
 - Signed with `tools/dev-keystore.jks` (password `android`), a throwaway dev key
   committed so every machine builds upgrade-compatible APKs.
-- Stock WebView is Chromium 66: keep page JS to ES2017.
+- Stock WebView is Chromium 66: keep page JS to ES2017 until the update below is
+  proven on the device.
+
+## Updating the WebView
+
+`mise run fetch-webview` downloads LineageOS's prebuilt Chromium 138 WebView (the
+last release line for Android 9; same `com.android.webview` package) and re-signs
+it with the public AOSP testkey, which is what the stock WebView is signed with.
+
+- Install: `adb install -r dev.tmp/webview/webview-138-testkey.apk` (244 MB, slow).
+- Check: `adb shell dumpsys webviewupdate` should show version 138 as current;
+  the test page's corner readout shows `chrome 138` after the shell restarts.
+- Revert: `adb uninstall com.android.webview` drops the update and returns to the
+  stock Chromium 66 in /system.

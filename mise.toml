@@ -15,7 +15,8 @@ postinstall = """
 """
 
 [tasks]
-build-hud-shell = "python hud-shell/build.py"
+build-adb-unlock = "python tools/build_apk.py adb-unlock --platform-key --set ADB_KEY=\"$(cat ~/.android/adbkey.pub 2>/dev/null)\""
+build-hud-shell = "python tools/build_apk.py hud-shell --set SERVER_URL=${HUD_SERVER_URL:-http://192.168.4.1:8080/}"
 serve-hud-test = "python hud-web/serve.py"
 unpack-motoeye = "jancox unpack motoeye/update*.zip -w dev.tmp/motoeye"
 

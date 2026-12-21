@@ -15,6 +15,8 @@ postinstall = """
 """
 
 [tasks]
+build-hud-shell = "python hud-shell/build.py"
+serve-hud-test = "python hud-web/serve.py"
 unpack-motoeye = "jancox unpack motoeye/update*.zip -w dev.tmp/motoeye"
 
 [settings]

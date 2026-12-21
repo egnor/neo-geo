@@ -17,7 +17,7 @@ postinstall = """
 """
 
 [tasks]
-build-adb-unlock = "python tools/build_apk.py adb-unlock --platform-key --set ADB_KEY=\"$(cat ~/.android/adbkey.pub 2>/dev/null)\""
+build-adb-unlock = "python tools/build_apk.py adb-unlock --platform-key --set ADB_KEY=\"$(cat ~/.android/adbkey.pub 2>/dev/null || $ANDROID_HOME/platform-tools/adb pubkey ~/.android/adbkey 2>/dev/null)\""
 build-hud-shell = "python tools/build_apk.py hud-shell --set SERVER_URL=${HUD_SERVER_URL:-http://192.168.4.1:8080/}"
 fetch-webview = "python tools/fetch_webview.py"
 serve-hud-test = "python hud-web/serve.py"

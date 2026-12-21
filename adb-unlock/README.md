@@ -13,7 +13,8 @@ the hidden `IUsbManager.allowUsbDebugging()`, which writes `/data/misc/adb/adb_k
 ## Use
 
 1. On the machine you'll run adb from: `mise run build-adb-unlock`. This bakes in
-   `~/.android/adbkey.pub` (run `adb devices` once first if that doesn't exist).
+   `~/.android/adbkey.pub`, or derives it from `~/.android/adbkey` if only that exists
+   (run `adb devices` once first if neither does).
    Without it, the app also looks for `adbkey.pub` in its own
    `Android/data/.../files/`, `/sdcard/`, and the root of each `/storage/` volume.
 2. Copy `dev.tmp/adb-unlock/adb-unlock.apk` to the HUD and install it from the

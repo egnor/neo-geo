@@ -70,6 +70,8 @@ def main():
         if not sep:
             ok_logging_setup.exit(f"Bad --set {item!r} (want NAME=VALUE)")
         consts[name] = value
+        if not value:
+            logging.warning("⚠️ --set %s is empty", name)
 
     run = ok_subprocess_runner.SubprocessRunner()
     out = REPO_DIR / "dev.tmp" / app_dir.name

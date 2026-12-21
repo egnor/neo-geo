@@ -11,7 +11,7 @@ UV_PROJECT_ENVIRONMENT = "{{config_root}}/dev.tmp/python_venv"
 
 [hooks]
 postinstall = """
-  echo '[android]'; android sdk install build-tools/36.1.0 platforms/android-36
+  echo '[android]'; android sdk install build-tools/36.1.0 platforms/android-36 platform-tools
   echo '[git-lfs]'; git lfs install --local && git lfs pull
   echo '[uv]'; uv sync
 """

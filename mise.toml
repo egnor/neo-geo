@@ -1,12 +1,11 @@
 [tools]
+android-cli = "latest"
 "github:wahyu6070/jancox" = "latest"
 python = "3.12"
 uv = "0.13"
 
-[settings]
-python.uv_venv_auto = "create|source"
-
 [env]
+ANDROID_HOME = "{{config_root}}/dev.tmp/android"
 UV_PROJECT_ENVIRONMENT = "{{config_root}}/dev.tmp/python_venv"
 
 [hooks]
@@ -17,3 +16,6 @@ postinstall = """
 
 [tasks]
 unpack-motoeye = "jancox unpack motoeye/update*.zip -w dev.tmp/motoeye"
+
+[settings]
+python.uv_venv_auto = "create|source"

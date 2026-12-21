@@ -1,7 +1,10 @@
 package io.github.egnor.neogeo.adbunlock;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -43,6 +46,7 @@ public class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView status;
+    private ScrollView scroll;
     private final StringBuilder log = new StringBuilder();
 
     private final Runnable refresher = new Runnable() {
@@ -75,15 +79,16 @@ public class MainActivity extends Activity {
         row.addView(button("Clear keys", new View.OnClickListener() {
             @Override public void onClick(View v) { clearKeys(); }
         }));
-        col.addView(row);
 
         status = new TextView(this);
         status.setTextColor(0xff33ff33);
         status.setTypeface(android.graphics.Typeface.MONOSPACE);
         status.setTextSize(TypedValue.COMPLEX_UNIT_PX, 15);
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.addView(status);
-        col.addView(scroll);
+        col.addView(scroll, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        col.addView(row);  // buttons at the bottom, under the latest log lines
 
         setContentView(col);
         row.getChildAt(0).requestFocus();
@@ -106,6 +111,28 @@ public class MainActivity extends Activity {
         b.setText(label);
         b.setAllCaps(false);
         b.setOnClickListener(onClick);
+        b.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+
+        // Unmistakable D-pad focus: solid green with black text, vs. dim outline
+        GradientDrawable focused = new GradientDrawable();
+        focused.setColor(0xff33ff33);
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(Color.BLACK);
+        normal.setStroke(2, 0xff196619);
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[] {android.R.attr.state_focused}, focused);
+        bg.addState(new int[] {android.R.attr.state_pressed}, focused);
+        bg.addState(new int[] {}, normal);
+        b.setBackground(bg);
+        b.setTextColor(new ColorStateList(
+            new int[][] {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
+            new int[] {Color.BLACK, Color.BLACK, 0xff33ff33}));
+        b.setStateListAnimator(null);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(4, 4, 4, 4);
+        b.setLayoutParams(lp);
         return b;
     }
 
@@ -201,6 +228,9 @@ public class MainActivity extends Activity {
         }
         sb.append('\n').append(log);
         status.setText(sb);
+        scroll.post(new Runnable() {
+            @Override public void run() { scroll.scrollTo(0, status.getHeight()); }
+        });
     }
 
     private void note(String msg) {

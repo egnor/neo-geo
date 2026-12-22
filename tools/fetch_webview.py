@@ -16,7 +16,6 @@ import argparse
 import hashlib
 import json
 import logging
-import os
 import urllib.request
 from pathlib import Path
 
@@ -24,7 +23,6 @@ import aosp_keys
 import ok_logging_setup
 import ok_subprocess_runner
 
-BUILD_TOOLS = "36.1.0"
 REPO_DIR = Path(__file__).resolve().parent.parent
 
 # LineageOS/android_external_chromium-webview_prebuilt_arm64 @ f6f994f (2025-07-07),
@@ -43,14 +41,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
 
-    sdk = Path(
-        os.environ.get("ANDROID_HOME")
-        or ok_logging_setup.exit("ANDROID_HOME not set")
-    )
-    tools = sdk / "build-tools" / BUILD_TOOLS
-    if not tools.exists():
-        ok_logging_setup.exit(f"Missing {tools} (run: mise install)")
-
     out = REPO_DIR / "dev.tmp" / "webview"
     out.mkdir(parents=True, exist_ok=True)
     orig = out / f"webview-{VERSION}-lineage.apk"
@@ -63,7 +53,7 @@ def main():
     pk8, pem = aosp_keys.fetch("testkey")
     signed = out / f"webview-{VERSION.split('.')[0]}-testkey.apk"
     run(
-        tools / "apksigner",
+        "apksigner",
         "sign",
         f"--key={pk8}",
         f"--cert={pem}",
@@ -73,9 +63,9 @@ def main():
         orig,
     )
     # extractNativeLibs=false: the .so files must stay stored and page-aligned
-    run(tools / "zipalign", "-c", "-p", "4", signed)
+    run("zipalign", "-c", "-p", "4", signed)
     run(
-        tools / "apksigner",
+        "apksigner",
         "verify",
         "--min-sdk-version=26",
         "--print-certs",

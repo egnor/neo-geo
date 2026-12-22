@@ -24,7 +24,6 @@ import aosp_keys
 import ok_logging_setup
 import ok_subprocess_runner
 
-BUILD_TOOLS = "36.1.0"
 PLATFORM = "android-36"
 MIN_API = 26
 
@@ -48,14 +47,9 @@ def main():
         os.environ.get("ANDROID_HOME")
         or ok_logging_setup.exit("ANDROID_HOME not set")
     )
-    tools = sdk / "build-tools" / BUILD_TOOLS
     android_jar = sdk / "platforms" / PLATFORM / "android.jar"
-    for need in (tools, android_jar):
-        if not need.exists():
-            ok_logging_setup.exit(
-                f"Missing {need}\n"
-                f"  mise x -- android sdk install build-tools/{BUILD_TOOLS} platforms/{PLATFORM}"
-            )
+    if not android_jar.exists():
+        ok_logging_setup.exit(f"Missing {android_jar} (run: mise install)")
 
     app_dir = args.app_dir.resolve()
     manifest = app_dir / "AndroidManifest.xml"
@@ -92,7 +86,7 @@ def main():
 
     unsigned = out / "unsigned.apk"
     run(
-        *[tools / "aapt2", "link"],
+        *["aapt2", "link"],
         f"-o={unsigned}",
         f"-I={android_jar}",
         f"--manifest={manifest}",
@@ -106,7 +100,7 @@ def main():
         *java_files,
     )
     run(
-        *[tools / "d8", "--release"],
+        *["d8", "--release"],
         *["--min-api", str(MIN_API)],
         *["--lib", android_jar],
         *["--output", dex_dir],
@@ -116,7 +110,7 @@ def main():
         z.write(dex_dir / "classes.dex", "classes.dex")
 
     aligned = out / "aligned.apk"
-    run(tools / "zipalign", "-f", "-p", "4", unsigned, aligned)
+    run("zipalign", "-f", "-p", "4", unsigned, aligned)
 
     apk = out / f"{app_dir.name}.apk"
     if args.platform_key:
@@ -128,8 +122,8 @@ def main():
             "--ks-pass=pass:android",
             "--key-pass=pass:android",
         ]
-    run(tools / "apksigner", "sign", *sign_args, "--out", apk, aligned)
-    run(tools / "apksigner", "verify", "--print-certs", apk)
+    run("apksigner", "sign", *sign_args, "--out", apk, aligned)
+    run("apksigner", "verify", "--print-certs", apk)
     logging.info(
         "✅ Built %s (%s)",
         apk,

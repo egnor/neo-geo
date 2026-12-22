@@ -5,6 +5,9 @@ java = "temurin-25"
 python = "3.12"
 uv = "0.13"
 
+[vars]
+android_build_tools = "36.1.0"
+
 [env]
 ANDROID_HOME = "{{config_root}}/dev.tmp/android"
 UV_PROJECT_ENVIRONMENT = "{{config_root}}/dev.tmp/python_venv"
@@ -12,6 +15,7 @@ _.path = [
   "$ANDROID_HOME/tools",
   "$ANDROID_HOME/tools/bin",
   "$ANDROID_HOME/platform-tools",
+  "$ANDROID_HOME/build-tools/{{vars.android_build_tools}}",
 ]
 
 [settings]
@@ -19,7 +23,7 @@ python.uv_venv_auto = "create|source"
 
 [hooks]
 postinstall = """
-  echo '[android]'; android sdk install build-tools/36.1.0 platforms/android-36 platform-tools
+  echo '[android]'; android sdk install build-tools/{{vars.android_build_tools}} platforms/android-36 platform-tools
   echo '[git-lfs]'; git lfs install --local && git lfs pull
   echo '[uv]'; uv sync
 """

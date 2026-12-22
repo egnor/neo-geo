@@ -3,7 +3,14 @@ name = "egnor-neo-geo"
 version = "0.1"
 requires-python = ">=3.12"
 dependencies = [
-    "aiohttp>=3.14.5",
-    "ok-logging-setup>=0.17",
-    "ok-subprocess-runner>=0.6",
+  "aiohttp>=3.14.5",
+  "ok-logging-setup>=0.17",
+  "ok-subprocess-runner>=0.6",
 ]
+
+[dependency-groups]
+dev = ["ruff>=0.17.5", "ty>=0.0.104"]
+
+[tool.ruff]
+line-length = 80
+lint.ignore = ["LOG015"]

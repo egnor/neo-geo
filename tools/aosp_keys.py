@@ -11,8 +11,8 @@ import ok_logging_setup
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 KEY_URL = (
-    "https://android.googlesource.com/platform/build/+/refs/tags/android-9.0.0_r61"
-    "/target/product/security/{name}.{ext}?format=TEXT"
+    "https://android.googlesource.com/platform/build/+/refs/tags/"
+    "android-9.0.0_r61/target/product/security/{name}.{ext}?format=TEXT"
 )
 
 # SHA-256 of each cert, as found on the device:
@@ -24,7 +24,7 @@ CERT_SHA256 = {
 
 
 def fetch(name: str) -> tuple[Path, Path]:
-    """Returns (pk8, x509.pem) paths for 'platform' or 'testkey', downloading once."""
+    """Returns (pk8, x509.pem) paths for 'platform' or 'testkey', caching."""
     key_dir = REPO_DIR / "dev.tmp" / "aosp-keys"
     pk8, pem = key_dir / f"{name}.pk8", key_dir / f"{name}.x509.pem"
     if not (pk8.exists() and pem.exists()):

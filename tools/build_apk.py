@@ -20,10 +20,9 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+import aosp_keys
 import ok_logging_setup
 import ok_subprocess_runner
-
-import aosp_keys
 
 BUILD_TOOLS = "36.1.0"
 PLATFORM = "android-36"
@@ -39,11 +38,16 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app_dir", type=Path)
-    parser.add_argument("--set", action="append", default=[], metavar="NAME=VALUE")
+    parser.add_argument(
+        "--set", action="append", default=[], metavar="NAME=VALUE"
+    )
     parser.add_argument("--platform-key", action="store_true")
     args = parser.parse_args()
 
-    sdk = Path(os.environ.get("ANDROID_HOME") or ok_logging_setup.exit("ANDROID_HOME not set"))
+    sdk = Path(
+        os.environ.get("ANDROID_HOME")
+        or ok_logging_setup.exit("ANDROID_HOME not set")
+    )
     tools = sdk / "build-tools" / BUILD_TOOLS
     android_jar = sdk / "platforms" / PLATFORM / "android.jar"
     for need in (tools, android_jar):
@@ -56,7 +60,7 @@ def main():
     app_dir = args.app_dir.resolve()
     manifest = app_dir / "AndroidManifest.xml"
     root = ET.parse(manifest).getroot()
-    package = root.get("package")
+    package = root.get("package", "?")
     version = root.get(f"{ANDROID_NS}versionName", "?")
     consts = {"VERSION": version}
     for item in args.set:
@@ -79,21 +83,34 @@ def main():
     gen_java.write_text(
         f"package {package};\n"
         "final class BuildDefaults {\n"
-        + "".join(f"    static final String {k} = {_java_str(v)};\n" for k, v in consts.items())
+        + "".join(
+            f"    static final String {k} = {_java_str(v)};\n"
+            for k, v in consts.items()
+        )
         + "}\n"
     )
 
     unsigned = out / "unsigned.apk"
-    run(tools / "aapt2", "link", "-o", unsigned, "-I", android_jar, "--manifest", manifest)
+    run(
+        *[tools / "aapt2", "link"],
+        f"-o={unsigned}",
+        f"-I={android_jar}",
+        f"--manifest={manifest}",
+    )
 
     java_files = sorted(app_dir.glob("src/**/*.java")) + [gen_java]
     run(
-        "javac", "--release", "11", "-Xlint:-options", "-nowarn",
-        "-classpath", android_jar, "-d", class_dir, *java_files,
+        *["javac", "--release", "11", "-Xlint:-options", "-nowarn"],
+        *["-classpath", android_jar],
+        *["-d", class_dir],
+        *java_files,
     )
     run(
-        tools / "d8", "--release", "--min-api", str(MIN_API),
-        "--lib", android_jar, "--output", dex_dir, *sorted(class_dir.glob("**/*.class")),
+        *[tools / "d8", "--release"],
+        *["--min-api", str(MIN_API)],
+        *["--lib", android_jar],
+        *["--output", dex_dir],
+        *sorted(class_dir.glob("**/*.class")),
     )
     with zipfile.ZipFile(unsigned, "a") as z:
         z.write(dex_dir / "classes.dex", "classes.dex")
@@ -106,10 +123,18 @@ def main():
         pk8, pem = aosp_keys.fetch("platform")
         sign_args = ["--key", pk8, "--cert", pem]
     else:
-        sign_args = ["--ks", DEV_KEYSTORE, "--ks-pass", "pass:android", "--key-pass", "pass:android"]
+        sign_args = [
+            f"--ks={DEV_KEYSTORE}",
+            "--ks-pass=pass:android",
+            "--key-pass=pass:android",
+        ]
     run(tools / "apksigner", "sign", *sign_args, "--out", apk, aligned)
     run(tools / "apksigner", "verify", "--print-certs", apk)
-    logging.info("✅ Built %s (%s)", apk, ", ".join(f"{k}={v[:40]}" for k, v in consts.items()))
+    logging.info(
+        "✅ Built %s (%s)",
+        apk,
+        ", ".join(f"{k}={v[:40]}" for k, v in consts.items()),
+    )
 
 
 def _java_str(s: str) -> str:

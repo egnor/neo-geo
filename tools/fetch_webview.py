@@ -20,10 +20,9 @@ import os
 import urllib.request
 from pathlib import Path
 
+import aosp_keys
 import ok_logging_setup
 import ok_subprocess_runner
-
-import aosp_keys
 
 BUILD_TOOLS = "36.1.0"
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -33,7 +32,8 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 VERSION = "138.0.7204.63"
 LFS_URL = (
     "https://review.lineageos.org/LineageOS/"
-    "android_external_chromium-webview_prebuilt_arm64.git/info/lfs/objects/batch"
+    "android_external_chromium-webview_prebuilt_arm64.git/"
+    "info/lfs/objects/batch"
 )
 LFS_OID = "446ead71292578830d99e690fd8dded73bc63d85df80f0cfba37762ccb330326"
 LFS_SIZE = 243509357
@@ -43,7 +43,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
 
-    sdk = Path(os.environ.get("ANDROID_HOME") or ok_logging_setup.exit("ANDROID_HOME not set"))
+    sdk = Path(
+        os.environ.get("ANDROID_HOME")
+        or ok_logging_setup.exit("ANDROID_HOME not set")
+    )
     tools = sdk / "build-tools" / BUILD_TOOLS
     if not tools.exists():
         ok_logging_setup.exit(f"Missing {tools} (run: mise install)")
@@ -60,13 +63,25 @@ def main():
     pk8, pem = aosp_keys.fetch("testkey")
     signed = out / f"webview-{VERSION.split('.')[0]}-testkey.apk"
     run(
-        tools / "apksigner", "sign", "--key", pk8, "--cert", pem,
-        "--min-sdk-version", "26", "--v4-signing-enabled", "false", "--out", signed, orig,
+        tools / "apksigner",
+        "sign",
+        f"--key={pk8}",
+        f"--cert={pem}",
+        "--min-sdk-version=26",
+        "--v4-signing-enabled=false",
+        f"--out={signed}",
+        orig,
     )
     # extractNativeLibs=false: the .so files must stay stored and page-aligned
     run(tools / "zipalign", "-c", "-p", "4", signed)
-    run(tools / "apksigner", "verify", "--min-sdk-version", "26", "--print-certs", signed)
-    logging.info("✅ %s (Chromium %s)\n   adb install -r %s", signed, VERSION, signed)
+    run(
+        tools / "apksigner",
+        "verify",
+        "--min-sdk-version=26",
+        "--print-certs",
+        signed,
+    )
+    logging.info("✅ %s (Chromium %s)", signed, VERSION)
 
 
 def _download(dest: Path):
@@ -84,7 +99,9 @@ def _download(dest: Path):
     with urllib.request.urlopen(req) as resp:
         href = json.load(resp)["objects"][0]["actions"]["download"]["href"]
 
-    logging.info("⬇️ WebView %s (%d MB) from LineageOS", VERSION, LFS_SIZE // 1_000_000)
+    logging.info(
+        "⬇️ WebView %s (%d MB) from LineageOS", VERSION, LFS_SIZE // 1_000_000
+    )
     tmp = dest.with_suffix(".partial")
     with urllib.request.urlopen(href) as resp, open(tmp, "wb") as f:
         while chunk := resp.read(1 << 20):

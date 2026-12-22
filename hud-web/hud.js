@@ -20,9 +20,13 @@
   var chromeVer = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || "?";
 
   function resize() {
+    // The viewport is rounded up to whole CSS pixels (427x267 at 1.5x on the
+    // HUD), so round down, and size the canvas to match real pixels exactly
     var dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(window.innerWidth * dpr);
-    canvas.height = Math.round(window.innerHeight * dpr);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = canvas.width / dpr + "px";
+    canvas.style.height = canvas.height / dpr + "px";
   }
   window.addEventListener("resize", resize);
   resize();
@@ -86,7 +90,19 @@
     };
   }
 
+  // Tell the HUD shell we're healthy: called from the draw loop, and only while
+  // state is arriving. If this stops, the shell goes back to looking for a pack.
+  var lastPet = 0;
+  function petWatchdog(now) {
+    var fresh = snaps.length > 0 && now - snaps[snaps.length - 1].recv < 3000;
+    if (window.HudShell && fresh && now - lastPet > 1000) {
+      window.HudShell.pet();
+      lastPet = now;
+    }
+  }
+
   function draw(now) {
+    petWatchdog(now);
     var sx = canvas.width / W, sy = canvas.height / H, s = Math.min(sx, sy);
     ctx.setTransform(s, 0, 0, s, (canvas.width - W * s) / 2, (canvas.height - H * s) / 2);
     ctx.fillStyle = "#000";

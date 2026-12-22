@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Test server for the HUD shell: serves hud-web/ and streams fake game state.
 
-Stands in for the pack controller. Point the HUD shell at http://<this host>:<port>/
+Stands in for the pack controller. Advertises itself over mDNS as
+_neo-geo._tcp, which is how the HUD shell finds it.
 """
 
 import argparse
@@ -9,14 +10,19 @@ import asyncio
 import json
 import logging
 import math
+import socket
 import time
 from pathlib import Path
 
 import aiohttp
+import ifaddr
 import ok_logging_setup
 from aiohttp import web
+from zeroconf import ServiceInfo
+from zeroconf.asyncio import AsyncZeroconf
 
 WEB_DIR = Path(__file__).resolve().parent
+SERVICE_TYPE = "_neo-geo._tcp.local."
 
 
 def fake_state(t: float, score: int) -> dict:
@@ -69,16 +75,47 @@ async def index(request: web.Request) -> web.FileResponse:
     return web.FileResponse(WEB_DIR / "index.html")
 
 
+async def advertise(app: web.Application):
+    """Advertises this server over mDNS for as long as the app runs."""
+    addresses = [
+        ip.ip
+        for adapter in ifaddr.get_adapters()
+        for ip in adapter.ips
+        if isinstance(ip.ip, str) and not ip.ip.startswith("127.")
+    ]
+    info = ServiceInfo(
+        SERVICE_TYPE,
+        f"{app['name']}.{SERVICE_TYPE}",
+        parsed_addresses=addresses,
+        port=app["port"],
+        server=f"{socket.gethostname().split('.')[0]}.local.",
+    )
+    zc = AsyncZeroconf()
+    await zc.async_register_service(info, allow_name_change=True)
+    logging.info("📣 %s port %d at %s", info.name, info.port, addresses)
+    yield
+    await zc.async_unregister_all_services()
+    await zc.async_close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--rate", type=float, default=2.0, help="state snapshots per second")
+    parser.add_argument(
+        "--name",
+        default=socket.gethostname().split(".")[0],
+        help="mDNS instance name, shown on the HUD (default: hostname)",
+    )
     args = parser.parse_args()
 
     app = web.Application()
     app["rate"] = args.rate
     app["t0"] = time.time()
+    app["name"] = args.name
+    app["port"] = args.port
+    app.cleanup_ctx.append(advertise)
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
     app.router.add_static("/", WEB_DIR)

@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
 
     private static final long TICK_MS = 200;
     private static final long COUNTDOWN_MS = 2000;
+    private static final long KEY_IDLE_MS = 15000;
     private static final long WATCHDOG_MS = 10000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -67,7 +68,7 @@ public class MainActivity extends Activity {
     private Discovery discovery;
     private String reason;
     private boolean autoPick;  // allowed on this visit
-    private boolean keyPressed;  // on this visit; cancels autoPick
+    private long lastKey;  // 0 if none on this visit; holds off autoPick for a while
     private long countdownStart;  // 0 if not counting down
     private TextView status;
     private LinearLayout list;
@@ -139,7 +140,7 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent ev) {
         if (web == null && ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
-            keyPressed = true;
+            lastKey = SystemClock.uptimeMillis();
         }
         return super.dispatchKeyEvent(ev);
     }
@@ -246,7 +247,7 @@ public class MainActivity extends Activity {
         closePage();
         reason = why;
         autoPick = allowAutoPick;
-        keyPressed = false;
+        lastKey = 0;
         countdownStart = 0;
         buttons.clear();
 
@@ -304,7 +305,7 @@ public class MainActivity extends Activity {
                 b = instanceButton();
                 buttons.put(inst.name, b);
                 list.addView(b, i);
-                if (list.findFocus() == null || (!keyPressed && inst == match)) b.requestFocus();
+                if (list.findFocus() == null || (lastKey == 0 && inst == match)) b.requestFocus();
             }
             String label = inst.name + "  " + inst.address();
             if (!label.contentEquals(b.getText())) b.setText(label);
@@ -312,7 +313,8 @@ public class MainActivity extends Activity {
         }
 
         long now = SystemClock.uptimeMillis();
-        if (!autoPick || keyPressed || match == null) {
+        boolean keysActive = lastKey != 0 && now - lastKey < KEY_IDLE_MS;
+        if (!autoPick || keysActive || match == null) {
             countdownStart = 0;
         } else if (countdownStart == 0) {
             countdownStart = now;

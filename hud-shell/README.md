@@ -21,7 +21,8 @@ The shell has a scan screen and a page, and moves between them:
   It appears at startup, on a long press of Back, and whenever a page fails to
   load, crashes, or trips the watchdog. The top lines say why it appeared.
 - If the last used instance (by name) is in the list, it's picked after a 2 s
-  countdown. Any keypress cancels that, and so does arriving by long-press Back.
+  countdown. Any keypress cancels that until 15 s pass without another, so stray
+  presses can't strand a player here. Arriving by long-press Back turns it off.
 - Picking an instance loads `http://<ip>:<port>/` and starts the watchdog.
 - **Watchdog**: the page must call `HudShell.pet()` at least every 10 s. Pages
   should do that from their draw loop and only while they're receiving data, so

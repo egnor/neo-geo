@@ -50,6 +50,6 @@ prepare-webview = """\
 serve-hud-test = "python hud-web/serve.py"
 
 unpack-motoeye-update = """\
-  jancox unpack downloads/motoeye_update_6_v32_*.zip \
-    -w dev.tmp/motoeye_update_6_v32_unpacked \
+  jancox unpack downloads/motoeye_update_m6+_e6+_v25_*.zip \
+    -w dev.tmp/motoeye_update_m6+_e6+_v25_unpacked \
 """

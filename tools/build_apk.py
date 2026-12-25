@@ -20,7 +20,6 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-import aosp_keys
 import ok_logging_setup
 import ok_subprocess_runner
 
@@ -114,7 +113,8 @@ def main():
 
     apk = out / f"{app_dir.name}.apk"
     if args.platform_key:
-        pk8, pem = aosp_keys.fetch("platform")
+        pk8 = REPO_DIR / "downloads" / "aosp_platform.pk8"
+        pem = REPO_DIR / "downloads" / "aosp_platform.x509.pem"
         sign_args = ["--key", pk8, "--cert", pem]
     else:
         sign_args = [

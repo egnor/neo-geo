@@ -44,11 +44,11 @@ To advertise from something other than `hud-web/serve.py`, for example with Avah
 
 ## Updating the WebView
 
-`mise run fetch-webview` downloads LineageOS's prebuilt Chromium 138 WebView (the
+`mise run prepare-webview` uses LineageOS's prebuilt Chromium 138 WebView (the
 last release line for Android 9; same `com.android.webview` package) and re-signs
 it with the public AOSP testkey, which is what the stock WebView is signed with.
 
-- Install: `adb install -r dev.tmp/webview/webview-138-testkey.apk` (244 MB, slow).
+- Install: `adb install -r dev.tmp/webview_138_testkeys.apk` (244 MB, slow).
 - Check: `adb shell dumpsys webviewupdate` should show version 138 as current;
   the test page's corner readout shows `chrome 138` after the shell restarts.
 - Revert: `adb uninstall com.android.webview` drops the update and returns to the

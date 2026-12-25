@@ -29,9 +29,27 @@ postinstall = """
 """
 
 [tasks]
-build-adb-unlock = "python tools/build_apk.py adb-unlock --platform-key --set ADB_KEY=\"$(cat ~/.android/adbkey.pub 2>/dev/null || $ANDROID_HOME/platform-tools/adb pubkey ~/.android/adbkey 2>/dev/null)\""
+build-adb-unlock = """\
+  python tools/build_apk.py adb-unlock \
+    --platform-key \
+    --set ADB_KEY="$(cat ~/.android/adbkey.pub 2>/dev/null || $ANDROID_HOME/platform-tools/adb pubkey ~/.android/adbkey 2>/dev/null)"
+"""
+
 build-hud-shell = "python tools/build_apk.py hud-shell"
+
 check = ["uv sync", "ruff check", "ty check"]
-fetch-webview = "python tools/fetch_webview.py"
+
+prepare-webview = """\
+  apksigner sign \
+    --cert=downloads/aosp_testkey.x509.pem \
+    --key=downloads/aosp_testkey.pk8 \
+    --out=dev.tmp/webview_138_testkeys.apk \
+    downloads/lineageos_webview_138.0.7204.63.apk
+"""
+
 serve-hud-test = "python hud-web/serve.py"
-unpack-motoeye = "jancox unpack motoeye/update*.zip -w dev.tmp/motoeye"
+
+unpack-motoeye-update = """\
+  jancox unpack downloads/motoeye_update_6_v32_*.zip \
+    -w dev.tmp/motoeye_update_6_v32_unpacked \
+"""
